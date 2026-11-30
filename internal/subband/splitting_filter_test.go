@@ -21,6 +21,37 @@ func TestSplittingFilter_RejectsBadBands(t *testing.T) {
 	assert.ErrorIs(t, err, ErrInvalidConfig, "0 channels")
 }
 
+func TestSplittingFilter_RejectsBadShapes(t *testing.T) {
+	frames := func(numChannels, length int) [][]float32 {
+		frame := make([][]float32, numChannels)
+		for c := range frame {
+			frame[c] = make([]float32, length)
+		}
+
+		return frame
+	}
+	bands := func(numBands, numChannels int) [][][]float32 {
+		out := make([][][]float32, numBands)
+		for b := range out {
+			out[b] = frames(numChannels, 160)
+		}
+
+		return out
+	}
+
+	for _, numBands := range []int{2, 3} {
+		sf, err := NewSplittingFilter(1, numBands)
+		require.NoError(t, err)
+
+		// 319 or 479 samples, one short of a 10 ms frame.
+		short := frames(1, 160*numBands-1)
+		assert.ErrorIs(t, sf.Analysis(short, bands(numBands, 1)), ErrShapeMismatch)
+		assert.ErrorIs(t, sf.Analysis(frames(2, 160*numBands), bands(numBands, 1)), ErrShapeMismatch)
+		assert.ErrorIs(t, sf.Analysis(frames(1, 160*numBands), bands(1, 1)), ErrShapeMismatch)
+		assert.ErrorIs(t, sf.Synthesis(bands(numBands, 1), frames(2, 160*numBands)), ErrShapeMismatch)
+	}
+}
+
 func TestSplittingFilter_2Band(t *testing.T) {
 	sf, err := NewSplittingFilter(1, 2)
 	require.NoError(t, err)
