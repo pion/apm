@@ -4,6 +4,7 @@
 package hpf
 
 import (
+	_ "embed"
 	"fmt"
 	"testing"
 
@@ -11,6 +12,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+//go:embed testdata/upstream.txt
+var upstreamReference string
 
 // TestFilter_MatchesUpstream compares the output with the output of the
 // upstream HighPassFilter at the pinned commit, bit for bit, fed the same generated
@@ -20,7 +24,7 @@ func TestFilter_MatchesUpstream(t *testing.T) {
 	refdata.SkipIfFusesMultiplyAdd(t)
 
 	reference := map[string][]float32{}
-	for _, entry := range refdata.Load(t, "testdata/upstream.txt") {
+	for _, entry := range refdata.Parse(t, upstreamReference) {
 		reference[entry.Key] = entry.Samples
 	}
 

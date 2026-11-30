@@ -4,12 +4,16 @@
 package ooura
 
 import (
+	_ "embed"
 	"fmt"
 	"testing"
 
 	"github.com/pion/apm/internal/refdata"
 	"github.com/stretchr/testify/require"
 )
+
+//go:embed testdata/fft128_upstream.txt
+var fft128Upstream string
 
 // TestFft128_MatchesUpstream compares the output with the output of
 // OouraFft on the C path at the pinned commit, bit for bit. The input is
@@ -20,7 +24,7 @@ func TestFft128_MatchesUpstream(t *testing.T) {
 	refdata.SkipIfFusesMultiplyAdd(t)
 
 	reference := map[string][]float32{}
-	for _, entry := range refdata.Load(t, "testdata/fft128_upstream.txt") {
+	for _, entry := range refdata.Parse(t, fft128Upstream) {
 		reference[entry.Key] = entry.Samples
 	}
 	require.Len(t, reference, 8)

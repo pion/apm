@@ -4,12 +4,16 @@
 package ooura
 
 import (
+	_ "embed"
 	"fmt"
 	"testing"
 
 	"github.com/pion/apm/internal/refdata"
 	"github.com/stretchr/testify/require"
 )
+
+//go:embed testdata/fft4g_upstream.txt
+var fft4gUpstream string
 
 // TestRdft_MatchesUpstream compares the output with the output of
 // WebRtc_rdft of length 256 at the pinned commit, bit for bit, with the
@@ -23,7 +27,7 @@ func TestRdft_MatchesUpstream(t *testing.T) {
 
 	const length = 256
 	reference := map[string][]float32{}
-	for _, entry := range refdata.Load(t, "testdata/fft4g_upstream.txt") {
+	for _, entry := range refdata.Parse(t, fft4gUpstream) {
 		reference[entry.Key] = entry.Samples
 	}
 	require.Len(t, reference, 9)

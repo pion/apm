@@ -6,13 +6,10 @@
 package refdata
 
 import (
-	"bufio"
-	"os"
 	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -22,20 +19,15 @@ type Entry struct {
 	Samples []float32
 }
 
-// Load reads every entry of the reference file at path, in file order.
-// It fails the test on a malformed or empty file.
-func Load(tb testing.TB, path string) []Entry {
+// Parse reads every entry of a reference file, in file order. The tests
+// embed the file with go:embed. It fails the test on a malformed or empty
+// file.
+func Parse(tb testing.TB, data string) []Entry {
 	tb.Helper()
-	file, err := os.Open(path) //nolint:gosec // Test data path chosen by the test.
-	require.NoError(tb, err)
-	defer func() { assert.NoError(tb, file.Close()) }()
-
 	var entries []Entry
-	scanner := bufio.NewScanner(file)
-	scanner.Buffer(nil, 1<<20)
-	for scanner.Scan() {
-		key, samples, found := strings.Cut(scanner.Text(), ":")
-		require.True(tb, found, "missing key in %q", path)
+	for line := range strings.Lines(data) {
+		key, samples, found := strings.Cut(strings.TrimSuffix(line, "\n"), ":")
+		require.True(tb, found, "missing key in line %q", line)
 
 		entry := Entry{Key: key}
 		for field := range strings.FieldsSeq(samples) {
@@ -45,8 +37,7 @@ func Load(tb testing.TB, path string) []Entry {
 		}
 		entries = append(entries, entry)
 	}
-	require.NoError(tb, scanner.Err())
-	require.NotEmpty(tb, entries, "no reference data in %q", path)
+	require.NotEmpty(tb, entries, "no reference data")
 
 	return entries
 }
