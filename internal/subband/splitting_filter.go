@@ -53,19 +53,6 @@ func NewSplittingFilter(numChannels, numBands int) (*SplittingFilter, error) {
 	return filter, nil
 }
 
-// NumBands returns the configured number of bands (2 or 3).
-func (s *SplittingFilter) NumBands() int { return s.numBands }
-
-// SamplesPerBand returns the per-band sample count for a 10 ms frame
-// at this filter's input rate (160 for both 2- and 3-band configs).
-func (s *SplittingFilter) SamplesPerBand() int {
-	if s.numBands == 2 {
-		return 160 // 32 kHz / 2 → 16 kHz subbands, 10 ms = 160 samples
-	}
-
-	return ThreeBandSplitBandSize // 480 / 3 = 160
-}
-
 // Analysis splits one 10 ms frame per channel into numBands subbands.
 // channels and bands are both [channel][sample]; bands[band] is the
 // flattened multi-channel band where stride matches numChannels.
